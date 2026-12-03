@@ -42,7 +42,17 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             Action<SiteStructureOptions> siteStructureOptions,
             IConfiguration configuration)
         {
-            services.AddHealthChecks();
+            var healthChecks = services.AddHealthChecks();
+            var qpConnectionString = configuration.GetQpSettings().ConnectionString;
+            if (!string.IsNullOrWhiteSpace(qpConnectionString))
+            {
+                healthChecks.AddCheck(
+                    "qp-db",
+                    new QpDbHealthCheck(qpConnectionString),
+                    tags: new[] { "ready" },
+                    timeout: TimeSpan.FromSeconds(3));
+            }
+
             services.AddControllers().AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
