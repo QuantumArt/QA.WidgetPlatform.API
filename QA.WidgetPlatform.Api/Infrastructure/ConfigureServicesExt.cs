@@ -48,10 +48,17 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             var qpConnectionString = configuration.GetQpSettings().ConnectionString;
             if (!string.IsNullOrWhiteSpace(qpConnectionString))
             {
+                // readiness: стартовый гейт — 503 до первого коннекта к БД, затем Healthy.
+                healthChecks.AddCheck(
+                    "qp-db-ready",
+                    new QpDbHealthCheck(qpConnectionString, latch: true),
+                    tags: new[] { "ready" },
+                    timeout: TimeSpan.FromSeconds(3));
+                // диагностика: постоянная проверка БД.
                 healthChecks.AddCheck(
                     "qp-db",
                     new QpDbHealthCheck(qpConnectionString),
-                    tags: new[] { "ready" },
+                    tags: new[] { "db" },
                     timeout: TimeSpan.FromSeconds(3));
             }
 

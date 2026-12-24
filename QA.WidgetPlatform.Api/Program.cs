@@ -53,8 +53,11 @@ try
     {
         Predicate = registration => registration.Tags.Contains("ready")
     });
+    app.MapHealthChecks("/health/db", new HealthCheckOptions
+    {
+        Predicate = registration => registration.Tags.Contains("db")
+    });
     // /health сохранён статическим (всегда 200) ради обратной совместимости с probes других потребителей.
-    // Проверка БД доступна только на /health/ready.
     app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 
     app.Run();
