@@ -42,6 +42,8 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             Action<SiteStructureOptions> siteStructureOptions,
             IConfiguration configuration)
         {
+            services.Configure<DatabaseResilienceOptions>(configuration.GetSection("DatabaseResilience"));
+
             var healthChecks = services.AddHealthChecks();
             var qpConnectionString = configuration.GetQpSettings().ConnectionString;
             if (!string.IsNullOrWhiteSpace(qpConnectionString))

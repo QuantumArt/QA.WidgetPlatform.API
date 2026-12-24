@@ -6,6 +6,7 @@ using QA.DotNetCore.Engine.QpData;
 using QA.DotNetCore.Engine.Targeting.Filters;
 using QA.DotNetCore.Engine.Widgets;
 using QA.WidgetPlatform.Api.Application.Exceptions;
+using QA.WidgetPlatform.Api.Infrastructure;
 using QA.WidgetPlatform.Api.Models;
 using QA.WidgetPlatform.Api.Services.Abstract;
 
@@ -18,24 +19,27 @@ namespace QA.WidgetPlatform.Api.Services
         private readonly ITargetingContextUpdater _targetingUpdater;
         private readonly ILogger<SiteStructureService> _logger;
         private readonly FieldsSettings _fieldsSettings;
+        private readonly DatabaseResilienceOptions _resilience;
 
         public SiteStructureService(IAbstractItemStorageProvider abstractItemStorageProvider,
             ITargetingFilterAccessor targetingFiltersAccessor,
             ITargetingContextUpdater targetingUpdater,
             ILogger<SiteStructureService> logger,
-            IOptions<FieldsSettings> fieldsSettings)
+            IOptions<FieldsSettings> fieldsSettings,
+            IOptions<DatabaseResilienceOptions> resilience)
         {
             _abstractItemStorageProvider = abstractItemStorageProvider;
             _targetingFiltersAccessor = targetingFiltersAccessor;
             _targetingUpdater = targetingUpdater;
             _logger = logger;
             _fieldsSettings = fieldsSettings.Value;
+            _resilience = resilience.Value;
         }
 
         public void Warmup()
         {
             _logger.LogInformation("Warmup start");
-            _abstractItemStorageProvider.Get();
+            DbReadRetry.ExecuteRead(() => _abstractItemStorageProvider.Get(), _resilience, _logger);
             _logger.LogInformation("Warmup end");
         }
 
@@ -58,7 +62,7 @@ namespace QA.WidgetPlatform.Api.Services
             string[] fields,
             int? deep, bool fillDefinitionDetails = false)
         {
-            var storage = _abstractItemStorageProvider.Get();
+            var storage = DbReadRetry.ExecuteRead(() => _abstractItemStorageProvider.Get(), _resilience, _logger);
             _targetingUpdater.Update(targeting).Wait();
             var startPageFilter = _targetingFiltersAccessor.Get(TargetingDestination.Structure);
 
@@ -83,7 +87,7 @@ namespace QA.WidgetPlatform.Api.Services
             IDictionary<string, string> targeting,
             string[] fields)
         {
-            var storage = _abstractItemStorageProvider.Get();
+            var storage = DbReadRetry.ExecuteRead(() => _abstractItemStorageProvider.Get(), _resilience, _logger);
             _targetingUpdater.Update(targeting).Wait();
 
             var startPageFilter = _targetingFiltersAccessor.Get(TargetingDestination.Structure);
@@ -105,7 +109,7 @@ namespace QA.WidgetPlatform.Api.Services
         /// <returns></returns>
         public SiteNodeDetails Node(int nodeId)
         {
-            var storage = _abstractItemStorageProvider.Get();
+            var storage = DbReadRetry.ExecuteRead(() => _abstractItemStorageProvider.Get(), _resilience, _logger);
 
             var node = storage.Get<UniversalAbstractItem>(nodeId);
 
@@ -131,7 +135,7 @@ namespace QA.WidgetPlatform.Api.Services
         public IDictionary<string, WidgetDetails[]> WidgetsForNode(int abstractItemId,
             IDictionary<string, string> targeting, string[] zones, string[] fields, bool fillDefinitionDetails = false)
         {
-            var storage = _abstractItemStorageProvider.Get();
+            var storage = DbReadRetry.ExecuteRead(() => _abstractItemStorageProvider.Get(), _resilience, _logger);
             var abstractItem = storage.Get<UniversalAbstractItem>(abstractItemId);
             var isPage = abstractItem is UniversalPage;
 
