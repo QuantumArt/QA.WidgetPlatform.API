@@ -42,7 +42,29 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             Action<SiteStructureOptions> siteStructureOptions,
             IConfiguration configuration)
         {
-            services.AddHealthChecks();
+            services.Configure<DatabaseResilienceOptions>(configuration.GetSection("DatabaseResilience"));
+
+            var healthChecks = services.AddHealthChecks();
+            var qpSettings = configuration.GetQpSettings();
+            var qpConnectionString = qpSettings.ConnectionString;
+            if (!string.IsNullOrWhiteSpace(qpConnectionString))
+            {
+                var healthCheckOptions = configuration.GetSection("DbHealthCheck").Get<DbHealthCheckOptions>() ?? new DbHealthCheckOptions();
+                var healthCheckTimeout = TimeSpan.FromSeconds(healthCheckOptions.TimeoutSeconds);
+                // readiness: стартовый гейт — 503 до первого коннекта к БД, затем Healthy.
+                healthChecks.AddCheck(
+                    "qp-db-ready",
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, healthCheckOptions, latch: true),
+                    tags: new[] { "ready" },
+                    timeout: healthCheckTimeout);
+                // диагностика: постоянная проверка БД.
+                healthChecks.AddCheck(
+                    "qp-db",
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, healthCheckOptions),
+                    tags: new[] { "db" },
+                    timeout: healthCheckTimeout);
+            }
+
             services.AddControllers().AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
