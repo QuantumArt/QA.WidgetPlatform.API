@@ -1,3 +1,4 @@
+using System.Data.SqlClient;
 using System.Diagnostics;
 using Npgsql;
 
@@ -47,10 +48,20 @@ namespace QA.WidgetPlatform.Api.Infrastructure
                     return true;
                 if (e is PostgresException postgres && IsTransientSqlState(postgres.SqlState))
                     return true;
+                if (e is SqlException sql && IsTransientSqlNumber(sql.Number))
+                    return true;
             }
 
             return false;
         }
+
+        private static bool IsTransientSqlNumber(int number) => number switch
+        {
+            -2 or 121 or 1205 => true, // timeout / semaphore timeout / deadlock
+            20 or 64 or 233 or 10053 or 10054 or 10060 => true, // connection drop / transport
+            40197 or 40501 or 40613 or 10928 or 10929 => true, // service busy / failover / resource limit
+            _ => false
+        };
 
         private static bool IsTransientSqlState(string sqlState) => sqlState switch
         {

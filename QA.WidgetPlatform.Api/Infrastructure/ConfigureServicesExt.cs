@@ -45,19 +45,20 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             services.Configure<DatabaseResilienceOptions>(configuration.GetSection("DatabaseResilience"));
 
             var healthChecks = services.AddHealthChecks();
-            var qpConnectionString = configuration.GetQpSettings().ConnectionString;
+            var qpSettings = configuration.GetQpSettings();
+            var qpConnectionString = qpSettings.ConnectionString;
             if (!string.IsNullOrWhiteSpace(qpConnectionString))
             {
                 // readiness: стартовый гейт — 503 до первого коннекта к БД, затем Healthy.
                 healthChecks.AddCheck(
                     "qp-db-ready",
-                    new QpDbHealthCheck(qpConnectionString, latch: true),
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, latch: true),
                     tags: new[] { "ready" },
                     timeout: TimeSpan.FromSeconds(3));
                 // диагностика: постоянная проверка БД.
                 healthChecks.AddCheck(
                     "qp-db",
-                    new QpDbHealthCheck(qpConnectionString),
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType),
                     tags: new[] { "db" },
                     timeout: TimeSpan.FromSeconds(3));
             }
