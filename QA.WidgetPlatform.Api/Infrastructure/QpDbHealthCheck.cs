@@ -7,18 +7,19 @@ namespace QA.WidgetPlatform.Api.Infrastructure
 {
     public class QpDbHealthCheck : IHealthCheck
     {
-        private const int TimeoutSeconds = 3;
         private readonly string _connectionString;
         private readonly bool _sqlServer;
+        private readonly DbHealthCheckOptions _options;
         private readonly bool _latch;
         private int _ready;
 
         // latch=true: 503 до первого успешного коннекта к БД, затем всегда Healthy (стартовый гейт).
         // latch=false: постоянная проверка БД (диагностика).
-        public QpDbHealthCheck(string connectionString, string databaseType, bool latch = false)
+        public QpDbHealthCheck(string connectionString, string databaseType, DbHealthCheckOptions options, bool latch = false)
         {
             _connectionString = connectionString;
             _sqlServer = IsSqlServer(databaseType);
+            _options = options;
             _latch = latch;
         }
 
@@ -35,7 +36,7 @@ namespace QA.WidgetPlatform.Api.Infrastructure
                 await connection.OpenAsync(cancellationToken);
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT 1";
-                command.CommandTimeout = TimeoutSeconds;
+                command.CommandTimeout = _options.TimeoutSeconds;
                 await command.ExecuteScalarAsync(cancellationToken);
 
                 if (_latch)
@@ -54,9 +55,9 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             {
                 var builder = new SqlConnectionStringBuilder(_connectionString)
                 {
-                    MaxPoolSize = 1,
-                    MinPoolSize = 0,
-                    ConnectTimeout = TimeoutSeconds,
+                    MaxPoolSize = _options.MaxPoolSize,
+                    MinPoolSize = _options.MinPoolSize,
+                    ConnectTimeout = _options.TimeoutSeconds,
                     ApplicationName = "health"
                 };
                 return new SqlConnection(builder.ConnectionString);
@@ -64,9 +65,9 @@ namespace QA.WidgetPlatform.Api.Infrastructure
 
             var npgsqlBuilder = new NpgsqlConnectionStringBuilder(_connectionString)
             {
-                MaxPoolSize = 1,
-                MinPoolSize = 0,
-                Timeout = TimeoutSeconds,
+                MaxPoolSize = _options.MaxPoolSize,
+                MinPoolSize = _options.MinPoolSize,
+                Timeout = _options.TimeoutSeconds,
                 ApplicationName = "health"
             };
             return new NpgsqlConnection(npgsqlBuilder.ConnectionString);

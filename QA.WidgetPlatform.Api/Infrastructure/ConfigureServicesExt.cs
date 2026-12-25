@@ -49,18 +49,20 @@ namespace QA.WidgetPlatform.Api.Infrastructure
             var qpConnectionString = qpSettings.ConnectionString;
             if (!string.IsNullOrWhiteSpace(qpConnectionString))
             {
+                var healthCheckOptions = configuration.GetSection("DbHealthCheck").Get<DbHealthCheckOptions>() ?? new DbHealthCheckOptions();
+                var healthCheckTimeout = TimeSpan.FromSeconds(healthCheckOptions.TimeoutSeconds);
                 // readiness: стартовый гейт — 503 до первого коннекта к БД, затем Healthy.
                 healthChecks.AddCheck(
                     "qp-db-ready",
-                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, latch: true),
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, healthCheckOptions, latch: true),
                     tags: new[] { "ready" },
-                    timeout: TimeSpan.FromSeconds(3));
+                    timeout: healthCheckTimeout);
                 // диагностика: постоянная проверка БД.
                 healthChecks.AddCheck(
                     "qp-db",
-                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType),
+                    new QpDbHealthCheck(qpConnectionString, qpSettings.DatabaseType, healthCheckOptions),
                     tags: new[] { "db" },
-                    timeout: TimeSpan.FromSeconds(3));
+                    timeout: healthCheckTimeout);
             }
 
             services.AddControllers().AddJsonOptions(options =>
