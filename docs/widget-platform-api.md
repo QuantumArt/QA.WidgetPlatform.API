@@ -13,6 +13,13 @@
 
 ### Актуальная версия
 
+### 1.3.0.0
+
+* Обновление до .NET 10
+* Обновление nuget-пакетов QA.DotNetCore.Engine.QpData.Configuration и QA.DotNetCore.Engine.Targeting до версии 3.6.0
+* Обновление NLog.Web.AspNetCore до 6.3.0
+* Закрыта уязвимость System.Text.Encodings.Web в QA.WidgetPlatform.Targeting
+
 ### 1.2.1.0
 
 * Обновлены nuget-пакеты

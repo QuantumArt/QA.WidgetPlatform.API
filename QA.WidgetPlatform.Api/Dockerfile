@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY ["QA.WidgetPlatform.Api/QA.WidgetPlatform.Api.csproj", "QA.WidgetPlatform.Api/"]
 COPY nuget.config .
@@ -7,7 +7,7 @@ COPY . .
 WORKDIR "/src/QA.WidgetPlatform.Api"
 RUN dotnet publish "QA.WidgetPlatform.Api.csproj" -c Release --no-restore -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=80
